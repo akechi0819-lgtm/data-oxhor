@@ -7,6 +7,8 @@ description: 主管询问本公司的渠道或学校贡献变化、下降原因�
 
 根据问题调用 `describe_data`，按需查看域、表和字段。SQL 使用返回的完整 `relation` 和 DuckDB 方言，通过 `query_data` 提交只读查询并传入 `expected_release`。只取本题需要的数据。追问沿用相同版本；版本不可用时说明变化，按新版本重新核对相关数字。
 
+语培经营人头、现金用 `read_dashboard_data` 的 `team_metrics`，传所选 `period_id`、`unit_id`、`acquisition_scope`、`business_line=training`、`metric=[heads,cash]`。导同口径流水使用同一 `expected_release` 调用 `training_signing_details`，传相同的单个期间、组织和统计范围，`comparison` 默认 `actual`，上年同期用 `prior`，按返回的 `result_id` 导出。线上合计用 `online_scope`，单独查线上平台用 `online`，线下大学用 `university`，其他组织范围可查 `scopes`。
+
 按业务问题选择渠道字段、日期事件和比较范围，并说明所用口径。先检查日期原值：Excel 日期序号含时间小数时，用 `DATE '1899-12-30' + CAST(FLOOR(TRY_CAST(列 AS DOUBLE)) AS INTEGER)` 取日期；日期字符串按实际格式解析。使用可读日期边界核对查询范围。
 
 语培工单先按 ID 和来源行号取得唯一工单，再按工单 ID 左连现金事件；一对多关联后按各自粒度计数，现金收入、报入现金收入分别核算。留学签约按合同编号核对唯一性后取签约金额，小语种取来源行实缴金额。未匹配记录保留在所问范围内。官方指标按服务提供的已确认口径和记分卡适用范围处理。

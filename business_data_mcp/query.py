@@ -513,7 +513,9 @@ class BusinessDataQuery:
             return {
                 **common,
                 "snapshots": snapshots,
-                "dashboard_datasets": dataset_catalog(current.candidate.get("query_relations", [])) if isinstance(current, SqlWarehouseRelease) else {},
+                "dashboard_datasets": dataset_catalog(
+                    current.candidate.get("query_relations", []), current.candidate.get("semantic_relations", []),
+                ) if isinstance(current, SqlWarehouseRelease) else {},
                 "domains": {
                     key: [{"id": item["id"], "name": item["name"], "description": item["description"]}
                           for item in items]

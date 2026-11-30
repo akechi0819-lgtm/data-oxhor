@@ -37,6 +37,8 @@ ROI = 费用共同覆盖窗口的毛签 ÷ 同期费用；单条工单成本 = �
 
 ## 看板导出时怎样选范围
 
+语培经营人头、现金用 `read_dashboard_data` 查询 `team_metrics`，传所选 `period_id`、`unit_id`、`acquisition_scope`、`business_line=training`、`metric=[heads,cash]`。导同口径签约流水用同一 `expected_release` 查询 `training_signing_details`，传相同的单个期间、组织和统计范围。查询当期使用 `comparison=actual`（默认），查上年同期用 `prior`，再用返回的 `result_id` 导出 CSV。现金为 `reported_cash` 原值合计，人头为 `counts_as_head=true` 的行数。线上合计用 `online_scope`，单独看线上平台用 `online`，线下大学用 `university`。其他组织范围可查 `scopes`。
+
 team_metrics 未指定业务线、组织单元或获取范围时，分别默认 training、total、被动（全部新老生）；可显式传入其他值，或对任一默认维度传入 * 查询该维度全部值；获取范围“全部”只代表“全部”汇总行，不等同于 *。留学的被动值对应看板存储行，不表示留学业务按被动归类。市场总览默认选市场总计、语培被动、全部新老生。先从 periods 确认所选期间的实际截止日。团队经营结果选 team_metrics，市场总计用 total，语培用 training，当期取 actual。被动且全部新老生用“被动”，只看被动新生用“被动|新生”。同一数据集含多个相互重叠的期间、组织和人群，请逐行保留这些筛选值。市场总览选择高中、大学或留学预备时，语培选对应 overview 单元，留学仍取 total。
 
 查询留学经营结果可用 business_line=abroad、acquisition_scope=全部，线上取 online、线下取 university、总计取 total。单独核对虚拟人和国际市场时，分别取 virtual、international_market。使用总计和线上已汇总的值时，避免再加单列分段。

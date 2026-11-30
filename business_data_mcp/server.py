@@ -46,6 +46,7 @@ TOOL_DESCRIPTIONS = {
     "query_data": (
         "Run one read-only SQL query against a selected domain and explicit data release. Include the "
         "release returned by describe_data so later publication changes cannot silently alter this query. "
+        "Use read_dashboard_data for official metrics and dashboard-aligned training signing details. "
         "The result includes a first page and a result ID for further reading or CSV export."
     ),
     "read_query_result": "Read a page from this query's saved result using its result ID and row offset.",
@@ -91,10 +92,18 @@ DEFAULT_SCOPE_GUIDANCE = (
     "只有用户明确提到其他业务线、主动、各团队或所有范围时才覆盖相应维度。"
 )
 
-TOOL_DESCRIPTIONS["read_dashboard_data"] += " " + DEFAULT_SCOPE_GUIDANCE
+TRAINING_SIGNING_GUIDANCE = (
+    "查语培经营人头和现金用 team_metrics，明确保留所选 period_id、unit_id、acquisition_scope，"
+    "指定 business_line=training、metric=[heads,cash]。导签约流水用 training_signing_details，"
+    "沿用相同版本和这三个筛选值，comparison 默认 actual，上年同期用 prior。"
+    "组织范围查询 scopes：线上合计用 online_scope，线上平台用 online，线下大学用 university。"
+    "用 result_id 导出 CSV，不用原始现金表重算看板归属。"
+)
+
+TOOL_DESCRIPTIONS["read_dashboard_data"] += " " + DEFAULT_SCOPE_GUIDANCE + " " + TRAINING_SIGNING_GUIDANCE
 
 INSTRUCTIONS = (
-    DEFAULT_SCOPE_GUIDANCE + " " +
+    DEFAULT_SCOPE_GUIDANCE + " " + TRAINING_SIGNING_GUIDANCE + " " +
     "Read-only business data service. Call describe_business_context and read_business_context for relevant confirmed definitions and official scorecard scope before interpreting metrics. Call describe_data to select the current published domain and table "
     "and inspect actual fields. Run SQL only with a release ID returned by the service. Results are isolated "
     "to the calling key and kept briefly for paging and CSV chunks. CSV is returned inside MCP; there is no "

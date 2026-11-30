@@ -451,6 +451,7 @@ def execute_query_bundle(
         if source_domain == domain
     }
     schema = "landing"
+    dashboard_relation = None
     semantic = domain == "semantic"
     if semantic:
         advertised = release.candidate.get("semantic_relations")
@@ -459,11 +460,14 @@ def execute_query_bundle(
             raise QueryError("TABLE_NOT_FOUND", "Semantic relations are unavailable in this sealed release")
         expected_allowed = set(advertised)
     if dashboard_dataset is not None:
-        from .dashboard_results import DATASETS
-        if (domain != "dashboard" or dashboard_dataset not in DATASETS
-                or dashboard_dataset not in release.candidate.get("query_relations", [])):
+        from .dashboard_results import dataset_relation
+        dashboard_relation = dataset_relation(
+            dashboard_dataset, release.candidate.get("query_relations", []),
+            release.candidate.get("semantic_relations", []),
+        )
+        if domain != "dashboard" or dashboard_relation is None:
             raise QueryError("TABLE_NOT_FOUND", "Dashboard dataset is unavailable in this release")
-        schema = "business"
+        schema, _ = dashboard_relation.split(".", 1)
         expected_allowed = {dashboard_dataset}
     elif not semantic and domain not in DOMAIN_SNAPSHOT_KEY:
         raise QueryError("QUERY_REJECTED", "Unknown query domain")
@@ -486,7 +490,8 @@ def execute_query_bundle(
                 sql,
                 allowed_relations=expected_allowed,
                 allowed_schema=schema,
-                allowed_qualified=frozenset(expected_allowed) if semantic else None,
+                allowed_qualified=(frozenset(expected_allowed) if semantic else
+                                   frozenset({dashboard_relation}) if dashboard_relation and schema != "business" else None),
             )
             validate_query(connection, sql, parameters, allowed_schemas=(
                 set(release.candidate["schemas"]) if semantic or dashboard_dataset is not None else {schema}))
@@ -500,7 +505,7 @@ def execute_query_bundle(
                     connection, sql, release, expected_allowed
                 )
             else:
-                referenced_relations = ["business." + dashboard_dataset]
+                referenced_relations = [dashboard_relation]
                 referenced_source_ids = []
             cursor = connection.execute(sql, parameters)
             columns = [item[0] for item in cursor.description]
