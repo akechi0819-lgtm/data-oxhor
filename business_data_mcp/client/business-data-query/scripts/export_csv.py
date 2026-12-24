@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import ssl
 import tempfile
 import urllib.request
 
@@ -32,7 +33,11 @@ def connector(config_dir):
     authorization = connection["headers"]["Authorization"]
     if connection["url"] != URL or not isinstance(authorization, str) or not authorization.startswith("Bearer ") or any(c in authorization for c in "\r\n"):
         raise ExportError("连接配置不符合业务 MCP 接入合同。")
-    opener = urllib.request.build_opener(NoRedirect())
+    context = ssl.create_default_context()
+    # Some python.org macOS installs have no CA bundle until Install Certificates is run.
+    if sys.platform == "darwin" and not context.get_ca_certs() and not os.getenv("SSL_CERT_FILE") and not os.getenv("SSL_CERT_DIR"):
+        context.load_verify_locations(cafile="/etc/ssl/cert.pem")
+    opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=context))
 
     def call(name, arguments):
         body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}}).encode()

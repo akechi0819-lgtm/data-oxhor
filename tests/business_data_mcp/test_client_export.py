@@ -121,6 +121,20 @@ class ExportTests(unittest.TestCase):
             self.assertEqual(help_result.returncode, 0)
             self.assertIn("--result-id", help_result.stdout)
 
+    def test_macos_missing_python_ca_uses_verified_system_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "mcp.json").write_text(json.dumps({"mcpServers": {"business-data": {"url": client.URL, "headers": {"Authorization": "Bearer synthetic"}}}}))
+            with patch.object(client.sys, "platform", "darwin"), patch.dict(client.os.environ, {}, clear=True), patch.object(client.ssl, "create_default_context") as create, patch.object(client.urllib.request, "build_opener"):
+                context = create.return_value
+                context.get_ca_certs.return_value = []
+                client.connector(root)
+                context.load_verify_locations.assert_called_once_with(cafile="/etc/ssl/cert.pem")
+                context.reset_mock()
+                context.get_ca_certs.return_value = [{}]
+                client.connector(root)
+                context.load_verify_locations.assert_not_called()
+
     def test_transport_rejects_redirect_truncation_oversize_and_error(self):
         with self.assertRaises(client.ExportError):
             client.NoRedirect().redirect_request(None, None, 302, "", {}, "https://other.invalid")
